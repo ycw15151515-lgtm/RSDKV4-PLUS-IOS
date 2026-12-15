@@ -269,13 +269,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		E500000000000000000000D0 = {
-			isa = PBXGroup; name = LaunchScreen.storyboard;
-			children = (
-				A100000000000000000000CA /* Base */
-			);
-			sourceTree = <group>;
-		};
 		E500000000000000000000D1 = {
 			isa = PBXGroup; name = IOS Files;
 			children = (
@@ -856,7 +849,7 @@
 		7000000000000000000000ED = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				F600000000000000000000E9 /* Debug */,,
+				F600000000000000000000E9 /* Debug */,
 				F600000000000000000000EA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
@@ -865,7 +858,7 @@
 		7000000000000000000000EE = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				F600000000000000000000EB /* Debug */,,
+				F600000000000000000000EB /* Debug */,
 				F600000000000000000000EC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
