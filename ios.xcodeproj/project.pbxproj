@@ -270,17 +270,17 @@
 
 /* Begin PBXGroup section */
 		E500000000000000000000D1 = {
-			isa = PBXGroup; name = IOS Files;
+			isa = PBXGroup; name = "IOS Files";
 			children = (
 				E500000000000000000000D0 /*  */,
 				A100000000000000000000C8 /* Assets.xcassets */,
 				A100000000000000000000C9 /* Default.png */,
 				A100000000000000000000D0 /* Data.rsdk */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D2 = {
-			isa = PBXGroup; name = Native Objects;
+			isa = PBXGroup; name = "Native Objects";
 			children = (
 				A1000000000000000000009E /* AboutScreen.hpp */,
 				A1000000000000000000009F /* AchievementDisplay.hpp */,
@@ -324,10 +324,10 @@
 				A100000000000000000000C5 /* VirtualDPadM.hpp */,
 				A100000000000000000000C6 /* ZoneButton.hpp */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D3 = {
-			isa = PBXGroup; name = Native Objects;
+			isa = PBXGroup; name = "Native Objects";
 			children = (
 				A1000000000000000000002F /* AboutScreen.cpp */,
 				A10000000000000000000031 /* AchievementDisplay.cpp */,
@@ -370,10 +370,10 @@
 				A1000000000000000000007B /* VirtualDPadM.cpp */,
 				A1000000000000000000007D /* ZoneButton.cpp */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D4 = {
-			isa = PBXGroup; name = Source Files;
+			isa = PBXGroup; name = "Source Files";
 			children = (
 				E500000000000000000000D3 /*  */,
 				A10000000000000000000001 /* Animation.cpp */,
@@ -404,10 +404,10 @@
 				A100000000000000000000D1 /* theoraplay.c */,
 				A100000000000000000000D3 /* fcaseopen.c */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D5 = {
-			isa = PBXGroup; name = Header Files;
+			isa = PBXGroup; name = "Header Files";
 			children = (
 				E500000000000000000000D2 /*  */,
 				A10000000000000000000083 /* Animation.hpp */,
@@ -439,7 +439,7 @@
 				A1000000000000000000009D /* resource.h */,
 				A100000000000000000000C7 /* cocoaHelpers.hpp */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D6 = {
 			isa = PBXGroup; name = ios; path = .;
@@ -448,14 +448,14 @@
 				E500000000000000000000D4 /*  */,
 				E500000000000000000000D5 /*  */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D7 = {
 			isa = PBXGroup; name = Products;
 			children = (
 				A100000000000000000000CF /* ios.app */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D8 = {
 			isa = PBXGroup; name = Frameworks;
@@ -466,7 +466,7 @@
 				A100000000000000000000D2 /* Theora.framework */,
 				A100000000000000000000CE /* libSDLMain.a */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 		E500000000000000000000D9 = {
 			isa = PBXGroup;
@@ -475,7 +475,7 @@
 				E500000000000000000000D7 /*  */,
 				E500000000000000000000D8 /*  */
 			);
-			sourceTree = <group>;
+			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
