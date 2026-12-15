@@ -1,0 +1,173 @@
+name: Build iOS IPA
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      CFLAGS_IOS: "-arch arm64 -miphoneos-version-min=13.0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup
+        run: |
+          echo "SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)" >> $GITHUB_ENV
+          echo "CC_IOS=$(xcrun -find clang)" >> $GITHUB_ENV
+
+          # Create empty Data.rsdk placeholder (Xcode requires it as a bundle resource)
+          touch dependencies/ios/Data.rsdk
+
+          # Remove Embed Frameworks build phase (static libs, not dylibs)
+          sed -i '' '/Embed Frameworks/d' "ios.xcodeproj/project.pbxproj"
+          # Remove orphaned PBXCopyFilesBuildPhase block (now empty)
+          sed -i '' '/Begin PBXCopyFilesBuildPhase/,/End PBXCopyFilesBuildPhase/d' "ios.xcodeproj/project.pbxproj"
+
+      - name: Generate iOS icons from Android icon
+        run: |
+          SRC="android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+          DEST="dependencies/ios/Assets.xcassets/AppIcon.appiconset"
+          # Required sizes: 20@2x=40, 20@3x=60, 29@2x=58, 29@3x=87, 40@2x=80, 40@3x=120,
+          # 60@2x=120, 60@3x=180, 20@1x=20, 20@2x=40, 29@1x=29, 29@2x=58,
+          # 40@1x=40, 40@2x=80, 76@1x=76, 76@2x=152, 83.5@2x=167, 1024@1x=1024
+          for SIZE in 20 29 40 58 60 76 80 87 120 152 167 180 1024; do
+            cp "$SRC" "$DEST/icon-${SIZE}.png"
+            sips -z $SIZE $SIZE "$DEST/icon-${SIZE}.png" --out "$DEST/icon-${SIZE}.png" >/dev/null
+          done
+          # Write Contents.json with filenames
+          cat > "$DEST/Contents.json" << 'EOF'
+          {
+            "images": [
+              {"idiom":"iphone","scale":"2x","size":"20x20","filename":"icon-40.png"},
+              {"idiom":"iphone","scale":"3x","size":"20x20","filename":"icon-60.png"},
+              {"idiom":"iphone","scale":"2x","size":"29x29","filename":"icon-58.png"},
+              {"idiom":"iphone","scale":"3x","size":"29x29","filename":"icon-87.png"},
+              {"idiom":"iphone","scale":"2x","size":"40x40","filename":"icon-80.png"},
+              {"idiom":"iphone","scale":"3x","size":"40x40","filename":"icon-120.png"},
+              {"idiom":"iphone","scale":"2x","size":"60x60","filename":"icon-120.png"},
+              {"idiom":"iphone","scale":"3x","size":"60x60","filename":"icon-180.png"},
+              {"idiom":"ipad","scale":"1x","size":"20x20","filename":"icon-20.png"},
+              {"idiom":"ipad","scale":"2x","size":"20x20","filename":"icon-40.png"},
+              {"idiom":"ipad","scale":"1x","size":"29x29","filename":"icon-29.png"},
+              {"idiom":"ipad","scale":"2x","size":"29x29","filename":"icon-58.png"},
+              {"idiom":"ipad","scale":"1x","size":"40x40","filename":"icon-40.png"},
+              {"idiom":"ipad","scale":"2x","size":"40x40","filename":"icon-80.png"},
+              {"idiom":"ipad","scale":"1x","size":"76x76","filename":"icon-76.png"},
+              {"idiom":"ipad","scale":"2x","size":"76x76","filename":"icon-152.png"},
+              {"idiom":"ipad","scale":"2x","size":"83.5x83.5","filename":"icon-167.png"},
+              {"idiom":"ios-marketing","scale":"1x","size":"1024x1024","filename":"icon-1024.png"}
+            ],
+            "info": {"author":"xcode","version":1}
+          }
+          EOF
+
+      - name: Build libogg
+        run: |
+          curl -L "https://ftp.osuosl.org/pub/xiph/releases/ogg/libogg-1.3.5.tar.gz" -o libogg.tar.gz
+          tar xzf libogg.tar.gz && cd libogg-1.3.5
+          ./configure --host=arm-apple-darwin --prefix="$GITHUB_WORKSPACE/ios-deps" \
+            CC="$CC_IOS" CFLAGS="${CFLAGS_IOS} -isysroot $SDK_PATH" \
+            --disable-shared --enable-static
+          make -j$(sysctl -n hw.ncpu) && make install
+
+      - name: Build libvorbis
+        run: |
+          curl -L "https://ftp.osuosl.org/pub/xiph/releases/vorbis/libvorbis-1.3.7.tar.gz" -o libvorbis.tar.gz
+          tar xzf libvorbis.tar.gz && cd libvorbis-1.3.7
+          find . -name "ltmain.sh" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} +
+          find . -name "configure" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} +
+          find . -name "libtool" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} + 2>/dev/null || true
+          export PKG_CONFIG_PATH="$GITHUB_WORKSPACE/ios-deps/lib/pkgconfig"
+          ./configure --host=arm-apple-darwin --prefix="$GITHUB_WORKSPACE/ios-deps" \
+            CC="$CC_IOS" CFLAGS="${CFLAGS_IOS} -isysroot $SDK_PATH" \
+            LDFLAGS="-L$GITHUB_WORKSPACE/ios-deps/lib -arch arm64 -isysroot $SDK_PATH" \
+            --with-ogg="$GITHUB_WORKSPACE/ios-deps" \
+            --disable-shared --enable-static --disable-oggtest
+          find . -name "libtool" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} + 2>/dev/null || true
+          make -j$(sysctl -n hw.ncpu) && make install
+
+      - name: Build libtheora
+        run: |
+          curl -L "https://ftp.osuosl.org/pub/xiph/releases/theora/libtheora-1.1.1.tar.gz" -o libtheora.tar.gz
+          tar xzf libtheora.tar.gz && cd libtheora-1.1.1
+          find . -name "ltmain.sh" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} +
+          find . -name "configure" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} +
+          export PKG_CONFIG_PATH="$GITHUB_WORKSPACE/ios-deps/lib/pkgconfig"
+          ./configure --host=arm-apple-darwin --prefix="$GITHUB_WORKSPACE/ios-deps" \
+            CC="$CC_IOS" CFLAGS="${CFLAGS_IOS} -isysroot $SDK_PATH" \
+            LDFLAGS="-L$GITHUB_WORKSPACE/ios-deps/lib -arch arm64 -isysroot $SDK_PATH" \
+            --with-ogg="$GITHUB_WORKSPACE/ios-deps" \
+            --disable-shared --enable-static --disable-examples --disable-encode --disable-oggtest --disable-vorbistest
+          find . -name "libtool" -exec sed -i '' 's/-force_cpusubtype_ALL//g' {} + 2>/dev/null || true
+          make -j$(sysctl -n hw.ncpu) && make install
+
+      - name: Build SDL2
+        run: |
+          curl -L "https://libsdl.org/release/SDL2-2.30.7.tar.gz" -o SDL2.tar.gz
+          tar xzf SDL2.tar.gz && cd SDL2-2.30.7
+          mkdir build-ios && cd build-ios
+          cmake .. -DCMAKE_SYSTEM_NAME=iOS \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0 \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/ios-deps" \
+            -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF
+          cmake --build . --config Release -j$(sysctl -n hw.ncpu)
+          cmake --install . --config Release
+
+      - name: Create frameworks
+        run: |
+          mkdir -p dependencies/ios/Ogg.framework/Headers
+          cp ios-deps/include/ogg/*.h dependencies/ios/Ogg.framework/Headers/
+          cp ios-deps/lib/libogg.a dependencies/ios/Ogg.framework/Ogg
+
+          mkdir -p dependencies/ios/Vorbis.framework/Headers
+          cp ios-deps/include/vorbis/*.h dependencies/ios/Vorbis.framework/Headers/
+          libtool -static -o dependencies/ios/Vorbis.framework/Vorbis ios-deps/lib/libvorbis.a ios-deps/lib/libvorbisfile.a
+
+          mkdir -p dependencies/ios/Theora.framework/Headers
+          cp ios-deps/include/theora/*.h dependencies/ios/Theora.framework/Headers/
+          libtool -static -o dependencies/ios/Theora.framework/Theora ios-deps/lib/libtheora.a ios-deps/lib/libtheoradec.a
+
+          mkdir -p dependencies/ios/SDL2.framework/Headers
+          cp ios-deps/include/SDL2/*.h dependencies/ios/SDL2.framework/Headers/
+          cp ios-deps/lib/libSDL2.a dependencies/ios/SDL2.framework/SDL2
+
+          # Create libSDLMain.a with proper iOS main using SDL_UIKitRunApp
+          printf 'typedef int (*SDL_main_func)(int argc, char *argv[]);\nextern int SDL_UIKitRunApp(int argc, char *argv[], SDL_main_func mainFunction);\nextern int SDL_main(int argc, char *argv[]);\nint main(int argc, char *argv[]) { return SDL_UIKitRunApp(argc, argv, SDL_main); }\n' > /tmp/sdlmain_ios.c
+          xcrun -sdk iphoneos clang -arch arm64 -miphoneos-version-min=13.0 -isysroot $SDK_PATH -c /tmp/sdlmain_ios.c -o /tmp/sdlmain_ios.o
+          ar rcs dependencies/ios/libSDLMain.a /tmp/sdlmain_ios.o
+
+      - name: Build RSDKv4 iOS
+        run: |
+          xcodebuild -project "ios.xcodeproj" \
+            -scheme "ios" \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            FRAMEWORK_SEARCH_PATHS="$(pwd)/dependencies/ios" \
+            LIBRARY_SEARCH_PATHS="$(pwd)/dependencies/ios" \
+            OTHER_LDFLAGS='-framework AVFoundation -framework AudioToolbox -framework CoreAudio -framework CoreBluetooth -framework CoreGraphics -framework CoreHaptics -framework CoreMotion -framework Foundation -framework GameController -framework Metal -framework OpenGLES -framework QuartzCore -framework UIKit' \
+            OTHER_CFLAGS='-Wno-deprecated-declarations -Wno-nonportable-include-path'
+
+      - name: Package IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/ios.app
+          # Remove game data from IPA to avoid distributing copyrighted files
+          rm -f "$APP/Data.rsdk"
+          # Ensure file sharing keys survive re-signing
+          /usr/libexec/PlistBuddy -c "Delete :UIFileSharingEnabled" "$APP/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :UIFileSharingEnabled bool true" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Delete :LSSupportsOpeningDocumentsInPlace" "$APP/Info.plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$APP/Info.plist"
+          mkdir -p Payload
+          cp -r "$APP" Payload/
+          zip -r RSDKv4.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: RSDKv4-iOS-Unsigned
+          path: RSDKv4.ipa

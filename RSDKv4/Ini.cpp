@@ -30,7 +30,7 @@ IniParser::IniParser(const char *filename, bool addPath)
             sprintf(pathBuffer, "%s/%s", getResourcesPath(), filename);
         else
             sprintf(pathBuffer, "%s", filename);
-#elif RETRO_PLATFORM == RETRO_OSX
+#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_iOS
         sprintf(pathBuffer, "%s/%s", gamePath, filename);
 #else
         sprintf(pathBuffer, "%s", filename);
@@ -273,7 +273,7 @@ void IniParser::Write(const char *filename, bool addPath)
             sprintf(pathBuffer, "%s/%s", getResourcesPath(), filename);
         else
             sprintf(pathBuffer, "%s", filename);
-#elif RETRO_PLATFORM == RETRO_OSX
+#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_iOS
         sprintf(pathBuffer, "%s/%s", gamePath, filename);
 #else
         sprintf(pathBuffer, "%s", filename);

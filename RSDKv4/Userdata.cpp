@@ -224,6 +224,12 @@ void InitUserdata()
     sprintf(modsPath, "%s/RSDKv4/", getResourcesPath());
 
     mkdir(gamePath, 0777);
+#elif RETRO_PLATFORM == RETRO_iOS
+    sprintf(gamePath, "%s/", getDocumentsPath());
+#if RETRO_USE_MOD_LOADER
+    sprintf(modsPath, "%s/", getDocumentsPath());
+#endif
+    copyBundleDataToDocuments();
 #elif RETRO_PLATFORM == RETRO_ANDROID
     {
         char buffer[0x200];

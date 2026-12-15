@@ -34,6 +34,8 @@ inline void PrintLog(const char *msg, ...)
 #elif RETRO_PLATFORM == RETRO_ANDROID
         sprintf(pathBuffer, "%s/log.txt", gamePath);
         __android_log_print(ANDROID_LOG_INFO, "RSDKv4", "%s", buffer);
+#elif RETRO_PLATFORM == RETRO_iOS
+        sprintf(pathBuffer, "%s/log.txt", gamePath);
 #else
         sprintf(pathBuffer, BASE_PATH "log.txt");
 #endif
@@ -67,6 +69,8 @@ inline void PrintLog(const ushort *msg)
 #elif RETRO_PLATFORM == RETRO_ANDROID
         sprintf(pathBuffer, "%s/log.txt", gamePath);
         __android_log_print(ANDROID_LOG_INFO, "RSDKv4", "%ls", (wchar_t *)msg);
+#elif RETRO_PLATFORM == RETRO_iOS
+        sprintf(pathBuffer, "%s/log.txt", gamePath);
 #else
         sprintf(pathBuffer, BASE_PATH "log.txt");
 #endif

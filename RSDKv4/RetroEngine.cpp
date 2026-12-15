@@ -332,7 +332,7 @@ void RetroEngine::Init()
     strcpy(dest, resourcePath);
     strcat(dest, "\\");
     strcat(dest, Engine.dataFile);
-#elif RETRO_PLATFORM == RETRO_ANDROID
+#elif RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
     StrCopy(dest, gamePath);
     StrAdd(dest, Engine.dataFile[0]);
     disableFocusPause = 3; // focus pause is ALWAYS enabled.

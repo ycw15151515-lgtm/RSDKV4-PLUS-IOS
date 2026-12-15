@@ -87,7 +87,7 @@ void PlayVideoFile(char *filePath)
         }
 
         sprintf(filepath, "%s/%s", resourcePath, pathBuffer);
-#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID
+#elif RETRO_PLATFORM == RETRO_OSX || RETRO_PLATFORM == RETRO_ANDROID || RETRO_PLATFORM == RETRO_iOS
         sprintf(filepath, "%s/%s", gamePath, pathBuffer);
 #else
         sprintf(filepath, "%s%s", BASE_PATH, pathBuffer);
@@ -105,7 +105,11 @@ void PlayVideoFile(char *filePath)
         callbacks.close    = videoClose;
         callbacks.userdata = (void *)file;
 #if RETRO_USING_SDL2 && !RETRO_USING_OPENGL
+#if RETRO_PLATFORM == RETRO_iOS
+        videoDecoder = THEORAPLAY_startDecode(&callbacks, /*FPS*/ 30, THEORAPLAY_VIDFMT_RGBA, GetGlobalVariableByName("Options.Soundtrack") ? 1 : 0);
+#else
         videoDecoder = THEORAPLAY_startDecode(&callbacks, /*FPS*/ 30, THEORAPLAY_VIDFMT_IYUV, GetGlobalVariableByName("Options.Soundtrack") ? 1 : 0);
+#endif
 #endif
 
         // TODO: does SDL1.2 support YUV?
@@ -275,12 +279,16 @@ int ProcessVideo()
                 glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, videoVidData->width, videoVidData->height, GL_RGBA, GL_UNSIGNED_BYTE, videoVidData->pixels);
                 glBindTexture(GL_TEXTURE_2D, 0);
 #elif RETRO_USING_SDL2
+#if RETRO_PLATFORM == RETRO_iOS
+                SDL_UpdateTexture(Engine.videoBuffer, NULL, videoVidData->pixels, videoVidData->width * 4);
+#else
                 int half_w     = videoVidData->width / 2;
                 const Uint8 *y = (const Uint8 *)videoVidData->pixels;
                 const Uint8 *u = y + (videoVidData->width * videoVidData->height);
                 const Uint8 *v = u + (half_w * (videoVidData->height / 2));
 
                 SDL_UpdateYUVTexture(Engine.videoBuffer, NULL, y, videoVidData->width, u, half_w, v, half_w);
+#endif
 #elif RETRO_USING_SDL1
                 memcpy(Engine.videoBuffer->pixels, videoVidData->pixels, videoVidData->width * videoVidData->height * sizeof(uint));
 #endif
@@ -359,7 +367,11 @@ void SetupVideoBuffer(int width, int height)
     if (!Engine.videoBuffer)
         PrintLog("Failed to create video buffer!");
 #elif RETRO_USING_SDL2
+#if RETRO_PLATFORM == RETRO_iOS
+    Engine.videoBuffer = SDL_CreateTexture(Engine.renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STREAMING, width, height);
+#else
     Engine.videoBuffer = SDL_CreateTexture(Engine.renderer, SDL_PIXELFORMAT_YV12, SDL_TEXTUREACCESS_STREAMING, width, height);
+#endif
 
     if (!Engine.videoBuffer)
         PrintLog("Failed to create video buffer!");
@@ -370,7 +382,7 @@ void SetupVideoBuffer(int width, int height)
 
 void InitVideoBuffer(int width, int height)
 {
-#if !RETRO_USING_OPENGL && RETRO_USING_SDL2 && RETRO_SOFTWARE_RENDER
+#if !RETRO_USING_OPENGL && RETRO_USING_SDL2 && RETRO_SOFTWARE_RENDER && RETRO_PLATFORM != RETRO_iOS
     int size  = width * height;
     int sizeh = (width / 2) * (height / 2);
     std::vector<Uint8> frame(size + 2 * sizeh);
