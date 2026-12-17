@@ -766,7 +766,6 @@
 				);
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
-					"BASE_PATH=\".\"",
 					"FORCE_CASE_INSENSITIVE",
 					"RETRO_USE_SDL2",
 					"RETRO_USING_OPENGL=0",
@@ -811,7 +810,6 @@
 				);
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
-					"BASE_PATH=\".\"",
 					"FORCE_CASE_INSENSITIVE",
 					"RETRO_USE_SDL2",
 					"RETRO_USING_OPENGL=0",
